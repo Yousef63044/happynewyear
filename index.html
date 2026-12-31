@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#05060f">
+<title>Happy New Year 2027</title>
+<style>
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#05060f;color:#f5e6c8;
+font-family:Arial,Helvetica,sans-serif;-webkit-tap-highlight-color:transparent}
+#sky{display:block;position:fixed;top:0;left:0;width:100%;height:100%}
+#ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none}
+#top{position:absolute;top:24px;left:12px;right:12px;text-align:center}
+#title{font-size:34px;font-weight:bold;color:#ffd77a;line-height:1.2;
+text-shadow:0 0 14px rgba(255,200,110,.8),0 0 30px rgba(255,170,60,.45)}
+#title.big{font-size:44px;color:#fff0bd;
+text-shadow:0 0 22px rgba(255,215,120,1),0 0 46px rgba(255,160,50,.75)}
+#clock{position:absolute;top:50%;left:0;width:100%;margin-top:-34px;text-align:center;direction:ltr}
+#clock span{display:inline-block;min-width:58px;padding:8px 4px;margin:0 4px;border-radius:12px;
+background:rgba(255,255,255,.06);border:1px solid rgba(255,214,140,.25)}
+#clock b{display:block;font-size:26px;color:#fff6da}
+#clock i{display:block;font-size:10px;font-style:normal;color:#a9977a;letter-spacing:1px}
+#err{position:fixed;top:0;left:0;right:0;padding:12px;background:#300;color:#fdd;font-size:13px;display:none;z-index:99}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="ui">
+  <div id="top"><div id="title">Happy New Year 2027</div></div>
+  <div id="clock"><span><b id="d">00</b><i>DAYS</i></span><span><b id="h">00</b><i>HRS</i></span><span><b id="m">00</b><i>MIN</i></span><span><b id="s">00</b><i>SEC</i></span></div>
+</div>
+<div id="err"></div>
+<script>
+function fail(m){var e=document.getElementById('err');e.style.display='block';e.innerHTML=m;}
+window.onerror=function(m){fail('Error: '+m);};
+(function(){
+try{
+var cv=document.getElementById('sky');
+var ctx=cv.getContext('2d');
+var W=1,H=1,parts=[],rockets=[],grad=null,stars=[],last=0;
+var bg=document.createElement('canvas');
+var bx=bg.getContext('2d');
+
+function size(){
+  W=window.innerWidth||document.documentElement.clientWidth||360;
+  H=window.innerHeight||document.documentElement.clientHeight||640;
+  cv.width=W;cv.height=H;cv.style.width=W+'px';cv.style.height=H+'px';
+  bg.width=W;bg.height=H;
+  grad=bx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,'#03040c');grad.addColorStop(0.5,'#0b0f26');
+  grad.addColorStop(0.8,'#171430');grad.addColorStop(1,'#2a1a2e');
+  stars=[];
+  var i,n=Math.round(W*H/7000);
+  for(i=0;i<n;i++)stars.push([Math.random()*W,Math.random()*H*0.7,Math.random()*1.4+0.6]);
+  sky();
+}
+
+function sky(){
+  bx.fillStyle=grad;bx.fillRect(0,0,W,H);
+  bx.fillStyle='#dfe6ff';
+  var i,s;
+  for(i=0;i<stars.length;i++){s=stars[i];bx.fillRect(s[0],s[1],s[2],s[2]);}
+  bx.fillStyle='#04050c';
+  var base=H*0.94,x=0,w,h;
+  while(x<W){
+    w=18+Math.random()*44;h=H*(0.05+Math.random()*0.15);
+    bx.fillRect(x,base-h,w,h+10);
+    x=x+w+4+Math.random()*8;
+  }
+}
+
+var COLORS=['#ffd479','#fff3c9','#e8b74a','#dfe7f5','#ffc04d'];
+
+function launch(tx,ty){
+  if(tx<0||tx>W||ty<0||ty>H*0.86)return;
+  if(rockets.length>6)return;
+  rockets.push([tx,H+6,tx,ty,-(H*0.95-ty)/36,0,Math.floor(Math.random()*COLORS.length)]);
+}
+
+function boom(x,y,big){
+  var n=big?54:36,i,a,sp,c;
+  if(parts.length>240)n=26;
+  for(i=0;i<n;i++){
+    a=Math.random()*6.2832;
+    sp=(0.7+Math.random()*3.4)*(H/700);
+    c=COLORS[Math.floor(Math.random()*COLORS.length)];
+    parts.push([x,y,Math.cos(a)*sp,Math.sin(a)*sp,1,c]);
+  }
+}
+
+function step(dt){
+  var i,r,p;
+  for(i=rockets.length-1;i>=0;i--){
+    r=rockets[i];
+    r[1]=r[1]+r[4]*dt;r[4]=r[4]+0.055*dt;
+    if(r[1]<=r[3]||r[4]>=0){boom(r[0],r[1],true);rockets.splice(i,1);}
+  }
+  for(i=parts.length-1;i>=0;i--){
+    p=parts[i];
+    p[0]=p[0]+p[2]*dt;p[1]=p[1]+p[3]*dt;
+    p[2]=p[2]*0.97;p[3]=p[3]*0.97+0.07*dt;
+    p[4]=p[4]-0.012*dt;
+    if(p[4]<=0||p[1]>H+20)parts.splice(i,1);
+  }
+}
+
+function draw(){
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation='source-over';
+  ctx.drawImage(bg,0,0);
+  var i,p,r;
+  ctx.globalCompositeOperation='lighter';
+  for(i=0;i<parts.length;i++){
+    p=parts[i];
+    ctx.globalAlpha=p[4];
+    ctx.fillStyle=p[5];
+    ctx.fillRect(p[0],p[1],2,2);
+  }
+  for(i=0;i<rockets.length;i++){
+    r=rockets[i];
+    ctx.globalAlpha=0.9;ctx.fillStyle='#ffd479';
+    ctx.fillRect(r[0],r[1],2,4);
+  }
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation='source-over';
+}
+
+var TARGET=new Date(2027,0,1,0,0,0).getTime();
+var celebrated=false,salvo=null;
+function pad(n){return n<10?'0'+n:''+n;}
+
+function celebrate(){
+  if(celebrated)return;
+  celebrated=true;
+  document.getElementById('clock').style.display='none';
+  document.getElementById('title').className='big';
+  var i=0;
+  function volley(){
+    boom(W*(0.1+Math.random()*0.8),H*(0.08+Math.random()*0.45),true);
+    i++;
+    if(i<14)setTimeout(volley,170);
+  }
+  volley();
+  if(salvo)clearInterval(salvo);
+  salvo=setInterval(function(){
+    boom(W*(0.08+Math.random()*0.84),H*(0.06+Math.random()*0.5),true);
+  },650);
+}
+
+function tick(){
+  var left=TARGET-(new Date()).getTime(),s;
+  if(left<=0){celebrate();return;}
+  s=Math.floor(left/1000);
+  document.getElementById('d').innerHTML=pad(Math.floor(s/86400));
+  document.getElementById('h').innerHTML=pad(Math.floor(s%86400/3600));
+  document.getElementById('m').innerHTML=pad(Math.floor(s%3600/60));
+  document.getElementById('s').innerHTML=pad(s%60);
+}
+
+function loop(now){
+  var d=now-last;last=now;
+  if(!d||d>500)d=16;
+  step(d/16.667);draw();
+  requestAnimationFrame(loop);
+}
+
+function tap(e){
+  var t=e;
+  if(e.touches&&e.touches.length)t=e.touches[0];
+  if(e.changedTouches&&e.changedTouches.length)t=e.changedTouches[0];
+  launch(t.clientX,t.clientY);
+}
+
+size();
+boom(W*0.5,H*0.3,true);
+draw();
+tick();
+setInterval(tick,500);
+setInterval(function(){launch(W*(0.15+Math.random()*0.7),H*(0.1+Math.random()*0.4));},1200);
+if(window.addEventListener){
+  window.addEventListener('resize',size,false);
+  window.addEventListener('orientationchange',function(){setTimeout(size,200);},false);
+  window.addEventListener('pointerdown',tap,false);
+  window.addEventListener('touchstart',tap,false);
+}
+if(window.requestAnimationFrame)requestAnimationFrame(loop);
+else setInterval(function(){step(1);draw();},16);
+}catch(err){
+  fail('Error: '+err.message);
+}
+})();
+</script>
+</body>
+</html>
